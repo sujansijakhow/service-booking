@@ -1,6 +1,6 @@
 from fastapi import APIRouter, status
 
-from app.api.deps import DbSession
+from app.api.deps import CurrentUser, DbSession
 from app.models.user import User
 from app.schemas.auth import LoginRequest, RefreshTokenRequest, TokenPair
 from app.schemas.user import UserCreate, UserRead
@@ -31,3 +31,8 @@ def refresh(payload: RefreshTokenRequest, db: DbSession) -> TokenPair:
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
 def logout(payload: RefreshTokenRequest, db: DbSession) -> None:
     AuthService(db).logout(payload.refresh_token)
+
+
+@router.get("/me", response_model=UserRead)
+def get_me(current_user: CurrentUser) -> User:
+    return current_user
