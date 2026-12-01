@@ -91,3 +91,48 @@ class AuthService:
             refresh_token=raw_refresh_token,
             expires_in=self.settings.access_token_expire_minutes * 60,
         )
+
+    def refresh(self, raw_refresh_token: str) -> TokenPair:
+        # Row lock stops two concurrent requests from spending the same token
+        stored = self.refresh_tokens.get_by_hash(
+            hash_token(raw_refresh_token),
+            for_update=True,
+        )
+        if stored is None:
+            raise UnauthorizedError(
+                "Invalid refresh token",
+                code="invalid_refresh_token",
+            )
+
+        if stored.revoked_at is not None:
+            self.refresh_tokens.revoke_all_for_user(stored.user_id)
+            self.db.commit()  # must persist before raising, or the rollback undoes it
+            logger.warning("Refresh token reuse detected for user id=%s", stored.user_id)
+            raise UnauthorizedError(
+                "Refresh token has been revoked",
+                code="refresh_token_reused",
+            )
+
+        if stored.expires_at <= datetime.now(UTC):
+            raise UnauthorizedError(
+                "Refresh token has expired",
+                code="refresh_token_expired",
+            )
+
+        user = self.users.get_by_id(stored.user_id)
+        if user is None or not user.is_active:
+            raise UnauthorizedError(
+                "Invalid refresh token",
+                code="invalid_refresh_token",
+            )
+
+        self.refresh_tokens.revoke(stored)
+        tokens = self._issue_tokens(user)
+        self.db.commit()
+        return tokens
+
+    def logout(self, raw_refresh_token: str) -> None:
+        stored = self.refresh_tokens.get_by_hash(hash_token(raw_refresh_token))
+        if stored is not None and stored.revoked_at is None:
+            self.refresh_tokens.revoke(stored)
+            self.db.commit()

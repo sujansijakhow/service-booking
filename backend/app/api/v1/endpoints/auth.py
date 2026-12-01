@@ -2,7 +2,7 @@ from fastapi import APIRouter, status
 
 from app.api.deps import DbSession
 from app.models.user import User
-from app.schemas.auth import LoginRequest, TokenPair
+from app.schemas.auth import LoginRequest, RefreshTokenRequest, TokenPair
 from app.schemas.user import UserCreate, UserRead
 from app.services.auth_service import AuthService
 
@@ -21,3 +21,13 @@ def register(payload: UserCreate, db: DbSession) -> User:
 @router.post("/login", response_model=TokenPair)
 def login(payload: LoginRequest, db: DbSession) -> TokenPair:
     return AuthService(db).login(payload.email, payload.password)
+
+
+@router.post("/refresh", response_model=TokenPair)
+def refresh(payload: RefreshTokenRequest, db: DbSession) -> TokenPair:
+    return AuthService(db).refresh(payload.refresh_token)
+
+
+@router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
+def logout(payload: RefreshTokenRequest, db: DbSession) -> None:
+    AuthService(db).logout(payload.refresh_token)
