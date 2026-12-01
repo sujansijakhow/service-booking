@@ -15,9 +15,7 @@ if TYPE_CHECKING:
 
 class Booking(TimestampMixin, Base):
     __tablename__ = "bookings"
-    __table_args__ = (
-        CheckConstraint("total_price >= 0", name="total_price_non_negative"),
-    )
+    __table_args__ = (CheckConstraint("total_price >= 0", name="total_price_non_negative"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(

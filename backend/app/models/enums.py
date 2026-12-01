@@ -5,6 +5,7 @@ class UserRole(StrEnum):
     CUSTOMER = "CUSTOMER"
     ADMIN = "ADMIN"
 
+
 class BookingStatus(StrEnum):
     PENDING = "PENDING"
     CONFIRMED = "CONFIRMED"
