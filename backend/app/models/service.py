@@ -1,9 +1,13 @@
 from decimal import Decimal
+from typing import TYPE_CHECKING
 
 from sqlalchemy import Boolean, CheckConstraint, Numeric, String, Text, true
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, TimestampMixin
+
+if TYPE_CHECKING:
+    from app.models.booking import Booking
 
 
 class Service(TimestampMixin, Base):
@@ -34,3 +38,5 @@ class Service(TimestampMixin, Base):
         server_default=true(),
         index=True,
     )
+
+    bookings: Mapped[list["Booking"]] = relationship(back_populates="service")

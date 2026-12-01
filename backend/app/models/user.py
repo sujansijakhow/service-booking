@@ -1,8 +1,13 @@
+from typing import TYPE_CHECKING
+
 from sqlalchemy import Boolean, Enum, String, true
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, TimestampMixin
 from app.models.enums import UserRole
+
+if TYPE_CHECKING:
+    from app.models.booking import Booking
 
 
 class User(TimestampMixin, Base):
@@ -32,3 +37,5 @@ class User(TimestampMixin, Base):
         default=True,
         server_default=true(),
     )
+
+    bookings: Mapped[list["Booking"]] = relationship(back_populates="user")
