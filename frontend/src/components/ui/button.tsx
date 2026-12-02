@@ -8,7 +8,7 @@ type Variant = "primary" | "secondary" | "danger";
 type Size = "md" | "sm";
 
 const base =
-    "inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg border font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50";
+    "inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg border font-semibold transition-colors focus-visible:border-indigo-700 focus-visible:outline-3 focus-visible:outline-[#C7D2FE] focus-visible:outline-offset-0 disabled:cursor-not-allowed disabled:opacity-50";
 
 const variants: Record<Variant, string> = {
     primary: "border-indigo-600 bg-indigo-600 text-white hover:bg-indigo-700",

@@ -13,12 +13,14 @@ import {
 import { cn } from "@/lib/utils";
 
 const controlStyles =
-    "w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm placeholder:text-slate-500 disabled:bg-slate-100 aria-[invalid=true]:border-red-600 focus-visible:outline-offset-0";
+    "w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm placeholder:text-slate-500 disabled:bg-slate-100 aria-[invalid=true]:border-red-600 focus-visible:border-indigo-700 focus-visible:outline-3 focus-visible:outline-[#C7D2FE] focus-visible:outline-offset-0";
 
 interface FieldProps {
     label: string;
     error?: string;
     hint?: string;
+    labelHidden?: boolean;
+    labelClassName?: string;
 }
 
 function useField(id: string | undefined, error?: string, hint?: string) {
@@ -42,11 +44,20 @@ function FieldFrame({
     messageId,
     error,
     hint,
+    labelHidden,
+    labelClassName,
     children,
 }: FieldProps & { htmlFor: string; messageId: string; children: ReactNode }) {
     return (
         <div>
-            <label htmlFor={htmlFor} className="mb-1.5 block text-sm font-medium">
+            <label
+                htmlFor={htmlFor}
+                className={cn(
+                    "mb-1.5 block text-sm font-medium",
+                    labelHidden && "sr-only",
+                    labelClassName,
+                )}
+            >
                 {label}
             </label>
             {children}
@@ -66,7 +77,7 @@ function FieldFrame({
 type InputProps = InputHTMLAttributes<HTMLInputElement> & FieldProps;
 
 export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
-    { label, error, hint, id, className, type = "text", ...props },
+    { label, error, hint, labelHidden, labelClassName, id, className, type = "text", ...props },
     ref,
 ) {
     const { messageId, controlProps } = useField(id, error, hint);
@@ -80,6 +91,8 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
             messageId={messageId}
             error={error}
             hint={hint}
+            labelHidden={labelHidden}
+            labelClassName={labelClassName}
         >
             {isPassword ? (
                 <div className="relative">
@@ -142,7 +155,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
 type TextareaProps = TextareaHTMLAttributes<HTMLTextAreaElement> & FieldProps;
 
 export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function Textarea(
-    { label, error, hint, id, className, ...props },
+    { label, error, hint, labelHidden, labelClassName, id, className, ...props },
     ref,
 ) {
     const { messageId, controlProps } = useField(id, error, hint);
@@ -154,6 +167,8 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function 
             messageId={messageId}
             error={error}
             hint={hint}
+            labelHidden={labelHidden}
+            labelClassName={labelClassName}
         >
             <textarea
                 ref={ref}
@@ -168,7 +183,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function 
 type SelectProps = SelectHTMLAttributes<HTMLSelectElement> & FieldProps;
 
 export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select(
-    { label, error, hint, id, className, children, ...props },
+    { label, error, hint, labelHidden, labelClassName, id, className, children, ...props },
     ref,
 ) {
     const { messageId, controlProps } = useField(id, error, hint);
@@ -180,6 +195,8 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
             messageId={messageId}
             error={error}
             hint={hint}
+            labelHidden={labelHidden}
+            labelClassName={labelClassName}
         >
             <select ref={ref} className={cn(controlStyles, className)} {...controlProps} {...props}>
                 {children}
