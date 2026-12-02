@@ -42,6 +42,7 @@ def test_customer_booking_snapshots_price_and_returns_service_summary(
     booking = response.json()
     assert booking["total_price"] == "49.99"
     assert booking["notes"] is None
+    assert booking["can_cancel"] is True
     assert booking["service"] == {
         "id": service.id,
         "name": service.name,

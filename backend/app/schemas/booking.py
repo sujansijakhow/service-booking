@@ -1,10 +1,11 @@
 import re
-from datetime import datetime
+from datetime import UTC, datetime
 from decimal import Decimal
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, computed_field, field_validator
 
 from app.models.enums import BookingStatus
+from app.services.booking_rules import can_customer_cancel
 
 PHONE_PATTERN = re.compile(r"^\+?[0-9][0-9 \-]{5,17}[0-9]$")
 
@@ -58,3 +59,8 @@ class BookingBase(BaseModel):
 
 class BookingRead(BookingBase):
     service: ServiceSummary
+
+    @computed_field
+    @property
+    def can_cancel(self) -> bool:
+        return can_customer_cancel(self.status, self.scheduled_at, datetime.now(UTC))
