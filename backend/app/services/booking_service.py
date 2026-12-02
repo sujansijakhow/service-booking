@@ -18,7 +18,9 @@ from app.schemas.booking import (
     BookingRead,
 )
 from app.schemas.common import Page, Pagination
+from app.services.booking_emails import EVENT_CREATED
 from app.services.booking_rules import ensure_customer_can_cancel, ensure_transition
+from app.tasks.dispatch import notify_booking_event
 
 logger = logging.getLogger(__name__)
 
@@ -71,6 +73,7 @@ class BookingService:
             raise self._duplicate_error() from exc
 
         logger.info("Created booking id=%s for user id=%s", booking.id, user.id)
+        notify_booking_event(booking.id, EVENT_CREATED)
         return self._get_or_404(booking.id)
 
     def list_for_customer(
@@ -106,6 +109,7 @@ class BookingService:
         booking.status = BookingStatus.CANCELLED
         self.db.commit()
         logger.info("Booking id=%s cancelled by customer id=%s", booking.id, user.id)
+        notify_booking_event(booking.id, BookingStatus.CANCELLED.value)
         return self._get_or_404(booking.id)
 
     def list_all(
@@ -143,6 +147,7 @@ class BookingService:
             previous_status.value,
             new_status.value,
         )
+        notify_booking_event(booking.id, new_status.value)
         return self._get_or_404(booking.id)
 
     def _validate_schedule(self, scheduled_at: datetime) -> None:

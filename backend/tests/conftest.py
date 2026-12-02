@@ -223,3 +223,13 @@ def make_booking(db: Session) -> Callable[..., Booking]:
         return booking
 
     return _make_booking
+
+
+@pytest.fixture(autouse=True)
+def notifications(monkeypatch: pytest.MonkeyPatch) -> list[tuple[int, str]]:
+    published: list[tuple[int, str]] = []
+    monkeypatch.setattr(
+        "app.services.booking_service.notify_booking_event",
+        lambda booking_id, event: published.append((booking_id, event)),
+    )
+    return published

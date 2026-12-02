@@ -1,4 +1,5 @@
 from functools import lru_cache
+from typing import Literal
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -24,6 +25,19 @@ class Settings(BaseSettings):
     refresh_token_expire_days: int = 7
 
     cors_origins: list[str] = ["http://localhost:3000"]
+
+    celery_broker_url: str = "redis://localhost:6379/1"
+
+    email_backend: Literal["console", "smtp"] = "console"
+    email_from: str = "Service Booking <no-reply@servicebook.local>"
+    smtp_host: str = "localhost"
+    smtp_port: int = 1025
+    smtp_username: str | None = None
+    smtp_password: str | None = None
+    smtp_use_tls: bool = False
+
+    frontend_url: str = "http://localhost:3000"
+    display_timezone: str = "Asia/Kathmandu"
 
 
 @lru_cache
