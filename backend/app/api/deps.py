@@ -1,19 +1,26 @@
+from decimal import Decimal
 from typing import Annotated
 
-from fastapi import Depends, Path
+from fastapi import Depends, Path, Query
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
-from app.core.exceptions import ForbiddenError, UnauthorizedError
+from app.core.exceptions import BadRequestError, ForbiddenError, UnauthorizedError
 from app.core.security import decode_access_token
 from app.db.session import get_db
 from app.models.enums import UserRole
 from app.models.user import User
 from app.repositories.user import UserRepository
+from app.schemas.common import Pagination
+from app.schemas.service import ServiceFilters, ServiceSortField, SortOrder
 
 bearer_scheme = HTTPBearer(auto_error=False)
 DbSession = Annotated[Session, Depends(get_db)]
 IdPath = Annotated[int, Path(ge=1, le=2_147_483_647)]
+PriceQuery = Annotated[
+    Decimal | None,
+    Query(ge=0, max_digits=10, decimal_places=2, allow_inf_nan=False),
+]
 
 
 def get_current_user(
@@ -37,6 +44,43 @@ def get_current_user(
         raise UnauthorizedError("Invalid access token", code="invalid_token")
 
     return user
+
+
+def get_pagination(
+    page: Annotated[int, Query(ge=1)] = 1,
+    page_size: Annotated[int, Query(ge=1, le=100)] = 10,
+) -> Pagination:
+    return Pagination(page=page, page_size=page_size)
+
+
+def get_service_filters(
+    search: Annotated[str | None, Query(max_length=100)] = None,
+    category: Annotated[str | None, Query(max_length=80)] = None,
+    min_price: PriceQuery = None,
+    max_price: PriceQuery = None,
+    is_available: bool | None = None,
+    sort_by: ServiceSortField = ServiceSortField.NAME,
+    order: SortOrder = SortOrder.ASC,
+) -> ServiceFilters:
+    if min_price is not None and max_price is not None and min_price > max_price:
+        raise BadRequestError(
+            "min_price cannot be greater than max_price",
+            code="invalid_price_range",
+        )
+
+    return ServiceFilters(
+        search=(search or "").strip() or None,
+        category=(category or "").strip() or None,
+        min_price=min_price,
+        max_price=max_price,
+        is_available=is_available,
+        sort_by=sort_by,
+        order=order,
+    )
+
+
+PaginationParams = Annotated[Pagination, Depends(get_pagination)]
+ServiceFilterParams = Annotated[ServiceFilters, Depends(get_service_filters)]
 
 
 CurrentUser = Annotated[User, Depends(get_current_user)]

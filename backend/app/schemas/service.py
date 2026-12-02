@@ -1,7 +1,33 @@
+from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
+from enum import StrEnum
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+
+class ServiceSortField(StrEnum):
+    NAME = "name"
+    PRICE = "price"
+    DURATION = "duration_minutes"
+    CREATED_AT = "created_at"
+
+
+class SortOrder(StrEnum):
+    ASC = "asc"
+    DESC = "desc"
+
+
+@dataclass(frozen=True)
+class ServiceFilters:
+    search: str | None = None
+    category: str | None = None
+    min_price: Decimal | None = None
+    max_price: Decimal | None = None
+    is_available: bool | None = None
+    is_active: bool | None = None
+    sort_by: ServiceSortField = ServiceSortField.NAME
+    order: SortOrder = SortOrder.ASC
 
 
 class ServiceCreate(BaseModel):
