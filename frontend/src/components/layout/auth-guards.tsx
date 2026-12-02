@@ -1,6 +1,6 @@
 "use client";
 
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 
 import { ErrorState, LoadingState } from "@/components/ui/states";
@@ -11,17 +11,16 @@ import { useAuth } from "@/providers/auth-provider";
 export function RequireAuth({ role, children }: { role?: UserRole; children: ReactNode }) {
     const { user, status, retry } = useAuth();
     const router = useRouter();
-    const pathname = usePathname();
 
     const wrongRole = status === "authenticated" && role !== undefined && user?.role !== role;
 
     useEffect(() => {
         if (status === "unauthenticated") {
-            router.replace(`/login?next=${encodeURIComponent(pathname)}`);
+            router.replace(`/login?next=${encodeURIComponent(window.location.pathname)}`);
         } else if (wrongRole && user) {
             router.replace(homePathFor(user.role));
         }
-    }, [status, wrongRole, user, pathname, router]);
+    }, [status, wrongRole, user, router]);
 
     if (status === "error") {
         return (
