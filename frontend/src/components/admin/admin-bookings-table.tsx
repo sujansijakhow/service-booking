@@ -10,15 +10,20 @@ export function AdminBookingsTable({
     bookings,
     caption,
     renderActions,
+    showSerialNumber = false,
+    startIndex = 0,
 }: {
     bookings: AdminBooking[];
     caption: string;
     renderActions?: (booking: AdminBooking) => ReactNode;
+    showSerialNumber?: boolean;
+    startIndex?: number;
 }) {
     return (
         <Table caption={caption}>
             <thead>
                 <tr>
+                    {showSerialNumber && <Th className="w-16">S.N</Th>}
                     <Th>Booking</Th>
                     <Th>Customer</Th>
                     <Th>When</Th>
@@ -28,8 +33,9 @@ export function AdminBookingsTable({
                 </tr>
             </thead>
             <tbody>
-                {bookings.map((booking) => (
+                {bookings.map((booking, index) => (
                     <tr key={booking.id}>
+                        {showSerialNumber && <Td>{startIndex + index + 1}</Td>}
                         <Td>
                             <p className="font-semibold">{booking.service.name}</p>
                             <p className="mt-0.5 text-[13px] text-slate-600">

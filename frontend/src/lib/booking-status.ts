@@ -17,6 +17,14 @@ export const STATUS_LABEL: Record<BookingStatus, string> = {
     CANCELLED: "Cancelled",
 };
 
+export const ACTION_LABEL: Record<BookingStatus, string> = {
+    PENDING: "Reopen",
+    CONFIRMED: "Confirm",
+    IN_PROGRESS: "Start work",
+    COMPLETED: "Mark completed",
+    CANCELLED: "Cancel",
+};
+
 export const STATUS_TONE: Record<BookingStatus, BadgeTone> = {
     PENDING: "amber",
     CONFIRMED: "indigo",
