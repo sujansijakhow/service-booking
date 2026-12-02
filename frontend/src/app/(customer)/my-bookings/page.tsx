@@ -7,8 +7,6 @@ import { ButtonLink } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 
 export const metadata: Metadata = { title: "My bookings" };
-export const instant = false;
-
 export default function MyBookingsPage() {
     return (
         <Container className="pt-8 pb-12">

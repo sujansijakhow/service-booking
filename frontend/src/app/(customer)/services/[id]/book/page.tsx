@@ -8,8 +8,6 @@ import { LoadingState } from "@/components/ui/states";
 import { parseId } from "@/lib/ids";
 
 export const metadata: Metadata = { title: "Book a service" };
-export const instant = false;
-
 export default function BookServicePage({ params }: { params: Promise<{ id: string }> }) {
     return (
         <Suspense

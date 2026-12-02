@@ -6,8 +6,6 @@ import { Container } from "@/components/ui/container";
 import { LoadingState } from "@/components/ui/states";
 
 export const metadata: Metadata = { title: "Manage services" };
-export const instant = false;
-
 export default function AdminServicesRoute() {
     return (
         <Container className="pt-8 pb-12">
