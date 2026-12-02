@@ -1,0 +1,58 @@
+name: Frontend CI
+
+on:
+    push:
+        branches: [main]
+        paths:
+            - "frontend/**"
+            - ".github/workflows/frontend-ci.yml"
+    pull_request:
+        paths:
+            - "frontend/**"
+            - ".github/workflows/frontend-ci.yml"
+
+concurrency:
+    group: frontend-ci-${{ github.ref }}
+    cancel-in-progress: true
+
+permissions:
+    contents: read
+
+defaults:
+    run:
+        working-directory: frontend
+
+jobs:
+    verify:
+        runs-on: ubuntu-latest
+
+        env:
+            # Baked into the build, so a missing value would silently point at localhost
+            NEXT_PUBLIC_API_URL: http://localhost:8000/api/v1
+
+        steps:
+            - uses: actions/checkout@v7
+
+            - uses: actions/setup-node@v7
+              with:
+                  node-version: 24
+                  cache: npm
+                  cache-dependency-path: frontend/package-lock.json
+
+            - name: Install dependencies
+              run: npm ci
+
+            - name: Check formatting
+              run: npm run format:check
+
+            - name: Lint
+              run: npm run lint
+
+            - name: Type check
+              run: npm run typecheck
+
+            - name: Run tests
+              run: npm test
+
+            - name: Build
+              run: npm run build
