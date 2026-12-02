@@ -226,9 +226,12 @@ def main() -> None:
     with SessionLocal() as db:
         seed_all(db)
 
-    print("\nDemo accounts")
-    print(f"  admin     {ADMIN_EMAIL} / {ADMIN_PASSWORD}")
-    print(f"  customer  {CUSTOMER_EMAIL} / {CUSTOMER_PASSWORD}")
+    if os.environ.get("ENVIRONMENT", "development").lower() == "production":
+        print("Demo data seeded")
+    else:
+        print("\nDemo accounts")
+        print(f"  admin     {ADMIN_EMAIL} / {ADMIN_PASSWORD}")
+        print(f"  customer  {CUSTOMER_EMAIL} / {CUSTOMER_PASSWORD}")
 
 
 if __name__ == "__main__":

@@ -1,8 +1,12 @@
+from contextlib import nullcontext
+from unittest.mock import Mock
+
 from sqlalchemy import func, select
 
 from app.models.booking import Booking
 from app.models.service import Service
 from app.models.user import User
+from scripts import seed
 from scripts.seed import (
     ADMIN_EMAIL,
     ADMIN_PASSWORD,
@@ -47,3 +51,16 @@ def test_the_documented_demo_credentials_work(client, db):
         assert login.status_code == 200
         headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
         assert client.get("/api/v1/auth/me", headers=headers).json()["role"] == role
+
+
+def test_production_seed_does_not_log_demo_passwords(monkeypatch, capsys):
+    monkeypatch.setenv("ENVIRONMENT", "production")
+    monkeypatch.setattr(seed, "SessionLocal", nullcontext)
+    monkeypatch.setattr(seed, "seed_all", Mock())
+
+    seed.main()
+
+    output = capsys.readouterr().out
+    assert "Demo data seeded" in output
+    assert ADMIN_PASSWORD not in output
+    assert CUSTOMER_PASSWORD not in output

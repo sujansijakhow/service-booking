@@ -1,7 +1,7 @@
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -38,6 +38,22 @@ class Settings(BaseSettings):
 
     frontend_url: str = "http://localhost:3000"
     display_timezone: str = "Asia/Kathmandu"
+
+    @field_validator("database_url")
+    @classmethod
+    def use_psycopg_driver(cls, value: str) -> str:
+        # Hosting providers hand out plain postgres:// or postgresql:// URLs, but the
+        # installed driver is psycopg 3.
+        for prefix in ("postgres://", "postgresql://"):
+            if value.startswith(prefix):
+                return f"postgresql+psycopg://{value.removeprefix(prefix)}"
+        return value
+
+    @model_validator(mode="after")
+    def reject_example_secret_in_production(self) -> "Settings":
+        if self.environment == "production" and "change-me" in self.jwt_secret_key.lower():
+            raise ValueError("JWT_SECRET_KEY still has the example value")
+        return self
 
 
 @lru_cache

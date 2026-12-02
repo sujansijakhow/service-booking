@@ -1,0 +1,63 @@
+databases:
+    - name: servicebook-db
+      plan: free
+      region: singapore
+      databaseName: servicebook
+      user: servicebook
+      ipAllowList: [] # private network only
+
+services:
+    - type: keyvalue
+      name: servicebook-redis
+      plan: free
+      region: singapore
+      # Only evicts keys that have an expiry (the cache), never the job queue
+      maxmemoryPolicy: volatile-lru
+      ipAllowList: [] # private network only
+
+    - type: web
+      name: servicebook-api
+      runtime: docker
+      rootDir: backend
+      plan: free
+      region: singapore
+      healthCheckPath: /health
+      # Deploys are triggered by the CD workflow once CI has passed
+      autoDeployTrigger: "off"
+      envVars:
+          - key: ENVIRONMENT
+            value: production
+          - key: DEBUG
+            value: "false"
+          - key: DATABASE_URL
+            fromDatabase:
+                name: servicebook-db
+                property: connectionString
+          - key: REDIS_URL
+            fromService:
+                type: keyvalue
+                name: servicebook-redis
+                property: connectionString
+          - key: CELERY_BROKER_URL
+            fromService:
+                type: keyvalue
+                name: servicebook-redis
+                property: connectionString
+          - key: JWT_SECRET_KEY
+            generateValue: true
+          # Free web services cannot send mail (SMTP ports are blocked), so emails go to the logs
+          - key: EMAIL_BACKEND
+            value: console
+          - key: RUN_WORKER
+            value: "true"
+          - key: SEED_ON_START
+            value: "true"
+          # Asked for when the Blueprint is created. A JSON list such as ["https://your-app.vercel.app"]
+          - key: CORS_ORIGINS
+            sync: false
+          - key: FRONTEND_URL
+            sync: false
+          - key: SEED_ADMIN_PASSWORD
+            sync: false
+          - key: SEED_CUSTOMER_PASSWORD
+            sync: false
