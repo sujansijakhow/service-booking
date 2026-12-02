@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Suspense } from "react";
+import { Suspense, useEffect, useRef } from "react";
 
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
@@ -68,6 +68,30 @@ function NavLink({ item }: { item: NavItem }) {
 export function Navbar() {
     const { user, status, logout } = useAuth();
     const router = useRouter();
+    const profileMenuRef = useRef<HTMLDetailsElement>(null);
+
+    useEffect(() => {
+        function handlePointerDown(event: PointerEvent) {
+            if (event.target instanceof Node && !profileMenuRef.current?.contains(event.target)) {
+                profileMenuRef.current?.removeAttribute("open");
+            }
+        }
+
+        function handleKeyDown(event: KeyboardEvent) {
+            if (event.key === "Escape" && profileMenuRef.current?.open) {
+                profileMenuRef.current.open = false;
+                profileMenuRef.current.querySelector("summary")?.focus();
+            }
+        }
+
+        document.addEventListener("pointerdown", handlePointerDown);
+        document.addEventListener("keydown", handleKeyDown);
+
+        return () => {
+            document.removeEventListener("pointerdown", handlePointerDown);
+            document.removeEventListener("keydown", handleKeyDown);
+        };
+    }, []);
 
     const links =
         status === "unauthenticated"
@@ -114,7 +138,7 @@ export function Navbar() {
                     )}
 
                     {user && (
-                        <details className="group relative">
+                        <details ref={profileMenuRef} className="group relative">
                             <summary
                                 aria-label={`Profile menu for ${user.full_name}`}
                                 className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-full p-1 pr-3 hover:bg-slate-100 focus-visible:outline-3 focus-visible:outline-offset-0 focus-visible:outline-[#C7D2FE]"
