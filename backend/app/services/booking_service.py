@@ -11,9 +11,14 @@ from app.models.enums import BookingStatus
 from app.models.user import User
 from app.repositories.booking import BookingRepository
 from app.repositories.service import ServiceRepository
-from app.schemas.booking import BookingCreate, BookingFilters, BookingRead
+from app.schemas.booking import (
+    BookingAdminRead,
+    BookingCreate,
+    BookingFilters,
+    BookingRead,
+)
 from app.schemas.common import Page, Pagination
-from app.services.booking_rules import ensure_customer_can_cancel
+from app.services.booking_rules import ensure_customer_can_cancel, ensure_transition
 
 logger = logging.getLogger(__name__)
 
@@ -101,6 +106,43 @@ class BookingService:
         booking.status = BookingStatus.CANCELLED
         self.db.commit()
         logger.info("Booking id=%s cancelled by customer id=%s", booking.id, user.id)
+        return self._get_or_404(booking.id)
+
+    def list_all(
+        self,
+        filters: BookingFilters,
+        pagination: Pagination,
+    ) -> Page[BookingAdminRead]:
+        rows, total = self.bookings.list(
+            filters,
+            offset=pagination.offset,
+            limit=pagination.page_size,
+        )
+        return Page[BookingAdminRead].build(
+            [BookingAdminRead.model_validate(row) for row in rows],
+            total,
+            pagination,
+        )
+
+    def get_for_admin(self, booking_id: int) -> Booking:
+        return self._get_or_404(booking_id)
+
+    def update_status(self, booking_id: int, new_status: BookingStatus) -> Booking:
+        booking = self.bookings.get_by_id(booking_id, for_update=True)
+        if booking is None:
+            raise NotFoundError("Booking not found", code="booking_not_found")
+
+        previous_status = booking.status
+        ensure_transition(previous_status, new_status)
+
+        booking.status = new_status
+        self.db.commit()
+        logger.info(
+            "Booking id=%s status %s -> %s",
+            booking.id,
+            previous_status.value,
+            new_status.value,
+        )
         return self._get_or_404(booking.id)
 
     def _validate_schedule(self, scheduled_at: datetime) -> None:

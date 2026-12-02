@@ -8,7 +8,8 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, computed_field
 
 from app.models.enums import BookingStatus
 from app.schemas.common import SortOrder
-from app.services.booking_rules import can_customer_cancel
+from app.schemas.user import UserSummary
+from app.services.booking_rules import available_transitions, can_customer_cancel
 
 PHONE_PATTERN = re.compile(r"^\+?[0-9][0-9 \-]{5,17}[0-9]$")
 
@@ -84,3 +85,17 @@ class BookingRead(BookingBase):
     @property
     def can_cancel(self) -> bool:
         return can_customer_cancel(self.status, self.scheduled_at, datetime.now(UTC))
+
+
+class BookingStatusUpdate(BaseModel):
+    status: BookingStatus
+
+
+class BookingAdminRead(BookingBase):
+    service: ServiceSummary
+    user: UserSummary
+
+    @computed_field
+    @property
+    def allowed_transitions(self) -> list[BookingStatus]:
+        return available_transitions(self.status)
