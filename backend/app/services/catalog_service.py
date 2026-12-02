@@ -119,5 +119,5 @@ class CatalogService:
         return service
 
     def _invalidate_list_cache(self) -> None:
-        
+
         self.cache.bump_version(LIST_CACHE_NAMESPACE)

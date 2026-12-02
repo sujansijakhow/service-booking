@@ -1,5 +1,6 @@
 import os
 from collections.abc import Callable, Iterator
+from decimal import Decimal
 from pathlib import Path
 
 import pytest
@@ -12,27 +13,41 @@ os.environ["DATABASE_URL"] = os.environ.get(
 os.environ["JWT_SECRET_KEY"] = "test-secret-key-that-is-at-least-32-chars"
 os.environ["ENVIRONMENT"] = "test"
 os.environ["DEBUG"] = "false"
+os.environ["REDIS_URL"] = os.environ.get("TEST_REDIS_URL", "redis://localhost:6379/15")
 
+import redis
 from alembic import command
 from alembic.config import Config
 from fastapi.testclient import TestClient
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from app.core.cache import get_redis_client
 from app.core.security import hash_password
 from app.db.session import SessionLocal, engine
 from app.main import app
 from app.models.enums import UserRole
+from app.models.service import Service
 from app.models.user import User
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 DEFAULT_PASSWORD = "Password123"
 
 
+def _flush_redis() -> None:
+    try:
+        get_redis_client().flushdb()
+    except redis.RedisError:
+        pass  # Cache tests fail if Redis is needed but unavailable
+
+
 @pytest.fixture(scope="session", autouse=True)
 def _prepare_database() -> Iterator[None]:
     assert engine.url.database.endswith("_test"), (
         "Refusing to run tests against a database that is not named *_test"
+    )
+    assert get_redis_client().connection_pool.connection_kwargs.get("db", 0) != 0, (
+        "Refusing to flush Redis database 0"
     )
 
     config = Config(str(BACKEND_DIR / "alembic.ini"))
@@ -41,6 +56,7 @@ def _prepare_database() -> Iterator[None]:
 
     command.downgrade(config, "base")
     command.upgrade(config, "head")
+    _flush_redis()
     yield
     engine.dispose()
 
@@ -54,6 +70,7 @@ def _clean_tables() -> Iterator[None]:
                 "TRUNCATE TABLE bookings, services, refresh_tokens, users RESTART IDENTITY CASCADE",
             ),
         )
+    _flush_redis()
 
 
 @pytest.fixture
@@ -107,3 +124,49 @@ def auth_headers(client: TestClient) -> Callable[..., dict[str, str]]:
         return {"Authorization": f"Bearer {response.json()['access_token']}"}
 
     return _auth_headers
+
+
+@pytest.fixture
+def make_service(db: Session) -> Callable[..., Service]:
+    def _make_service(
+        name: str = "Home Cleaning",
+        category: str = "Cleaning",
+        price: str = "50.00",
+        duration_minutes: int = 60,
+        description: str = "",
+        is_available: bool = True,
+        is_active: bool = True,
+    ) -> Service:
+        service = Service(
+            name=name,
+            category=category,
+            price=Decimal(price),
+            duration_minutes=duration_minutes,
+            description=description,
+            is_available=is_available,
+            is_active=is_active,
+        )
+        db.add(service)
+        db.commit()
+        db.refresh(service)
+        return service
+
+    return _make_service
+
+
+@pytest.fixture
+def admin_headers(
+    make_user: Callable[..., User],
+    auth_headers: Callable[..., dict[str, str]],
+) -> dict[str, str]:
+    make_user(email="admin@example.com", role=UserRole.ADMIN, full_name="Admin")
+    return auth_headers("admin@example.com")
+
+
+@pytest.fixture
+def customer_headers(
+    make_user: Callable[..., User],
+    auth_headers: Callable[..., dict[str, str]],
+) -> dict[str, str]:
+    make_user(email="customer@example.com")
+    return auth_headers("customer@example.com")
