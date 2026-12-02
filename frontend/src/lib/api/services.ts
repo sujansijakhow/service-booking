@@ -20,5 +20,8 @@ export const servicesApi = {
     list: (params: ServiceListParams, signal?: AbortSignal) =>
         apiRequest<Page<Service>>("/services", { query: { ...params }, auth: false, signal }),
 
+    get: (id: number, signal?: AbortSignal) =>
+        apiRequest<Service>(`/services/${id}`, { auth: false, signal }),
+
     categories: () => apiRequest<string[]>("/services/categories", { auth: false }),
 };

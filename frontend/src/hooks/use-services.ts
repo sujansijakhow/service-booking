@@ -23,3 +23,10 @@ export function useServiceCategories() {
         staleTime: 5 * 60_000,
     });
 }
+
+export function useService(serviceId: number) {
+    return useQuery({
+        queryKey: ["services", "detail", serviceId] as const,
+        queryFn: ({ signal }) => servicesApi.get(serviceId, signal),
+    });
+}

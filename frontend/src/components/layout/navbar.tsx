@@ -1,19 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { Skeleton } from "@/components/ui/states";
 import { homePathFor } from "@/lib/routes";
-import { cn } from "@/lib/utils";
 import { useAuth } from "@/providers/auth-provider";
 
 interface NavItem {
     href: string;
     label: string;
-    exact?: boolean;
 }
 
 const servicesLink: NavItem = { href: "/services", label: "Services" };
@@ -26,26 +24,16 @@ const customerLinks: NavItem[] = [
 ];
 
 const adminLinks: NavItem[] = [
-    { href: "/admin", label: "Dashboard", exact: true },
+    { href: "/admin", label: "Dashboard" },
     { href: "/admin/services", label: "Services" },
     { href: "/admin/bookings", label: "Bookings" },
 ];
 
-function NavLink({ item, pathname }: { item: NavItem; pathname: string }) {
-    const active = item.exact
-        ? pathname === item.href
-        : pathname === item.href || pathname.startsWith(`${item.href}/`);
-
+function NavLink({ item }: { item: NavItem }) {
     return (
         <Link
             href={item.href}
-            aria-current={active ? "page" : undefined}
-            className={cn(
-                "py-2 text-sm font-medium transition-colors",
-                active
-                    ? "cursor-pointer text-indigo-600"
-                    : "cursor-pointer text-slate-600 hover:text-slate-900",
-            )}
+            className="cursor-pointer py-2 text-sm font-medium text-slate-600 transition-colors hover:text-slate-900"
         >
             {item.label}
         </Link>
@@ -54,7 +42,6 @@ function NavLink({ item, pathname }: { item: NavItem; pathname: string }) {
 
 export function Navbar() {
     const { user, status, logout } = useAuth();
-    const pathname = usePathname();
     const router = useRouter();
 
     const links =
@@ -88,7 +75,7 @@ export function Navbar() {
                     </Link>
 
                     {links.map((item) => (
-                        <NavLink key={item.href} item={item} pathname={pathname} />
+                        <NavLink key={item.href} item={item} />
                     ))}
 
                     {(status === "loading" || status === "error") && (
