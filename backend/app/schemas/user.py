@@ -1,11 +1,29 @@
+from dataclasses import dataclass
 from datetime import datetime
+from enum import StrEnum
 from typing import Annotated
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 from app.models.enums import UserRole
+from app.schemas.common import SortOrder
 
 NormalizedEmail = Annotated[EmailStr, AfterValidator(lambda value: value.lower())]
+
+
+class UserSortField(StrEnum):
+    CREATED_AT = "created_at"
+    EMAIL = "email"
+    FULL_NAME = "full_name"
+
+
+@dataclass(frozen=True)
+class UserFilters:
+    search: str | None = None
+    role: UserRole | None = None
+    is_active: bool | None = None
+    sort_by: UserSortField = UserSortField.CREATED_AT
+    order: SortOrder = SortOrder.DESC
 
 
 class UserCreate(BaseModel):

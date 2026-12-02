@@ -15,6 +15,7 @@ from app.repositories.user import UserRepository
 from app.schemas.booking import BookingFilters, BookingSortField
 from app.schemas.common import Pagination, SortOrder
 from app.schemas.service import ServiceFilters, ServiceSortField
+from app.schemas.user import UserFilters, UserSortField
 
 bearer_scheme = HTTPBearer(auto_error=False)
 DbSession = Annotated[Session, Depends(get_db)]
@@ -111,9 +112,26 @@ def get_booking_filters(
     )
 
 
+def get_user_filters(
+    search: Annotated[str | None, Query(max_length=100)] = None,
+    role: UserRole | None = None,
+    is_active: bool | None = None,
+    sort_by: UserSortField = UserSortField.CREATED_AT,
+    order: SortOrder = SortOrder.DESC,
+) -> UserFilters:
+    return UserFilters(
+        search=(search or "").strip() or None,
+        role=role,
+        is_active=is_active,
+        sort_by=sort_by,
+        order=order,
+    )
+
+
 PaginationParams = Annotated[Pagination, Depends(get_pagination)]
 ServiceFilterParams = Annotated[ServiceFilters, Depends(get_service_filters)]
 BookingFilterParams = Annotated[BookingFilters, Depends(get_booking_filters)]
+UserFilterParams = Annotated[UserFilters, Depends(get_user_filters)]
 
 
 CurrentUser = Annotated[User, Depends(get_current_user)]

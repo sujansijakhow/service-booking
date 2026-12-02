@@ -6,6 +6,7 @@ from sqlalchemy import Select, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.models.service import Service
+from app.repositories.utils import escape_like
 from app.schemas.common import SortOrder
 from app.schemas.service import ServiceFilters, ServiceSortField
 
@@ -17,14 +18,9 @@ SORT_COLUMNS = {
 }
 
 
-def _escape_like(value: str) -> str:
-    # Without this a search for "%" or "_" would behave like a wildcard
-    return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-
-
 def _apply_filters(statement: Select, filters: ServiceFilters) -> Select:
     if filters.search:
-        pattern = f"%{_escape_like(filters.search)}%"
+        pattern = f"%{escape_like(filters.search)}%"
         statement = statement.where(
             or_(
                 Service.name.ilike(pattern, escape="\\"),
