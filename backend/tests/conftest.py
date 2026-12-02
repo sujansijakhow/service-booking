@@ -1,5 +1,7 @@
+import itertools
 import os
 from collections.abc import Callable, Iterator
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 
@@ -26,7 +28,8 @@ from app.core.cache import get_redis_client
 from app.core.security import hash_password
 from app.db.session import SessionLocal, engine
 from app.main import app
-from app.models.enums import UserRole
+from app.models.booking import Booking
+from app.models.enums import BookingStatus, UserRole
 from app.models.service import Service
 from app.models.user import User
 
@@ -164,9 +167,59 @@ def admin_headers(
 
 
 @pytest.fixture
+def customer(make_user: Callable[..., User]) -> User:
+    return make_user(email="customer@example.com", full_name="Test Customer")
+
+
+@pytest.fixture
 def customer_headers(
-    make_user: Callable[..., User],
+    customer: User,
     auth_headers: Callable[..., dict[str, str]],
 ) -> dict[str, str]:
-    make_user(email="customer@example.com")
-    return auth_headers("customer@example.com")
+    return auth_headers(customer.email)
+
+
+@pytest.fixture
+def other_customer(make_user: Callable[..., User]) -> User:
+    return make_user(email="other@example.com", full_name="Other Customer")
+
+
+@pytest.fixture
+def other_headers(
+    other_customer: User,
+    auth_headers: Callable[..., dict[str, str]],
+) -> dict[str, str]:
+    return auth_headers(other_customer.email)
+
+
+@pytest.fixture
+def make_booking(db: Session) -> Callable[..., Booking]:
+    slots = itertools.count(1)
+
+    def _make_booking(
+        user: User,
+        service: Service,
+        *,
+        status: BookingStatus = BookingStatus.PENDING,
+        scheduled_at: datetime | None = None,
+        contact_phone: str = "+977 9812345678",
+        address: str = "Baneshwor, Kathmandu",
+        notes: str | None = None,
+    ) -> Booking:
+        booking = Booking(
+            user_id=user.id,
+            service_id=service.id,
+            # A distinct default time per booking, so the unique slot index never collides
+            scheduled_at=scheduled_at or datetime.now(UTC) + timedelta(days=3, hours=next(slots)),
+            status=status,
+            contact_phone=contact_phone,
+            address=address,
+            notes=notes,
+            total_price=service.price,
+        )
+        db.add(booking)
+        db.commit()
+        db.refresh(booking)
+        return booking
+
+    return _make_booking
