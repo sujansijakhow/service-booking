@@ -156,6 +156,7 @@ export function ServiceListing() {
                     aria-busy={query.isPlaceholderData}
                     className={cn(
                         "grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-5 transition-opacity",
+                        hasActiveFilters(filters) && "mt-4",
                         query.isPlaceholderData && "opacity-60",
                     )}
                 >
