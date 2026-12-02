@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Services" };
 
 export default function ServicesPage() {
     return (
-        <Container className="max-w-[1200px] pt-10 pb-12">
+        <Container className="pt-10 pb-12">
             <div className="flex flex-wrap items-end justify-between gap-6">
                 <div>
                     <p className="mb-2 text-xs font-bold tracking-[0.08em] text-indigo-600">
