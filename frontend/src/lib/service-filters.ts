@@ -89,7 +89,6 @@ export function hasActiveFilters(filters: ListingFilters): boolean {
         filters.category ||
         filters.minPrice ||
         filters.maxPrice ||
-        filters.availableOnly ||
-        filters.sort !== DEFAULT_SORT,
+        filters.availableOnly,
     );
 }
