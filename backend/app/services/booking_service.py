@@ -1,4 +1,5 @@
 import logging
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
 from sqlalchemy.exc import IntegrityError
@@ -6,10 +7,13 @@ from sqlalchemy.orm import Session
 
 from app.core.exceptions import BadRequestError, ConflictError, NotFoundError
 from app.models.booking import Booking
+from app.models.enums import BookingStatus
 from app.models.user import User
 from app.repositories.booking import BookingRepository
 from app.repositories.service import ServiceRepository
-from app.schemas.booking import BookingCreate
+from app.schemas.booking import BookingCreate, BookingFilters, BookingRead
+from app.schemas.common import Page, Pagination
+from app.services.booking_rules import ensure_customer_can_cancel
 
 logger = logging.getLogger(__name__)
 
@@ -62,6 +66,41 @@ class BookingService:
             raise self._duplicate_error() from exc
 
         logger.info("Created booking id=%s for user id=%s", booking.id, user.id)
+        return self._get_or_404(booking.id)
+
+    def list_for_customer(
+        self,
+        user: User,
+        filters: BookingFilters,
+        pagination: Pagination,
+    ) -> Page[BookingRead]:
+        rows, total = self.bookings.list(
+            replace(filters, user_id=user.id),
+            offset=pagination.offset,
+            limit=pagination.page_size,
+        )
+        return Page[BookingRead].build(
+            [BookingRead.model_validate(row) for row in rows],
+            total,
+            pagination,
+        )
+
+    def get_for_customer(self, user: User, booking_id: int) -> Booking:
+        booking = self.bookings.get_by_id(booking_id)
+        if booking is None or booking.user_id != user.id:
+            raise NotFoundError("Booking not found", code="booking_not_found")
+        return booking
+
+    def cancel(self, user: User, booking_id: int) -> Booking:
+        booking = self.bookings.get_by_id(booking_id, for_update=True)
+        if booking is None or booking.user_id != user.id:
+            raise NotFoundError("Booking not found", code="booking_not_found")
+
+        ensure_customer_can_cancel(booking.status, booking.scheduled_at, datetime.now(UTC))
+
+        booking.status = BookingStatus.CANCELLED
+        self.db.commit()
+        logger.info("Booking id=%s cancelled by customer id=%s", booking.id, user.id)
         return self._get_or_404(booking.id)
 
     def _validate_schedule(self, scheduled_at: datetime) -> None:

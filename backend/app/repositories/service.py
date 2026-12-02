@@ -6,7 +6,8 @@ from sqlalchemy import Select, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.models.service import Service
-from app.schemas.service import ServiceFilters, ServiceSortField, SortOrder
+from app.schemas.common import SortOrder
+from app.schemas.service import ServiceFilters, ServiceSortField
 
 SORT_COLUMNS = {
     ServiceSortField.NAME: Service.name,

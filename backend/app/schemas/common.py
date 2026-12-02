@@ -1,8 +1,15 @@
 from dataclasses import dataclass
+from enum import StrEnum
 from math import ceil
 from typing import Generic, TypeVar
 
 from pydantic import BaseModel
+
+
+class SortOrder(StrEnum):
+    ASC = "asc"
+    DESC = "desc"
+
 
 T = TypeVar("T")
 

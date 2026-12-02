@@ -1,13 +1,33 @@
 import re
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from decimal import Decimal
+from enum import StrEnum
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, computed_field, field_validator
 
 from app.models.enums import BookingStatus
+from app.schemas.common import SortOrder
 from app.services.booking_rules import can_customer_cancel
 
 PHONE_PATTERN = re.compile(r"^\+?[0-9][0-9 \-]{5,17}[0-9]$")
+
+
+class BookingSortField(StrEnum):
+    SCHEDULED_AT = "scheduled_at"
+    CREATED_AT = "created_at"
+    TOTAL_PRICE = "total_price"
+
+
+@dataclass(frozen=True)
+class BookingFilters:
+    status: BookingStatus | None = None
+    date_from: datetime | None = None
+    date_to: datetime | None = None
+    service_id: int | None = None
+    user_id: int | None = None
+    sort_by: BookingSortField = BookingSortField.SCHEDULED_AT
+    order: SortOrder = SortOrder.DESC
 
 
 class BookingCreate(BaseModel):

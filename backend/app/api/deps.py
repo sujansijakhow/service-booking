@@ -3,16 +3,18 @@ from typing import Annotated
 
 from fastapi import Depends, Path, Query
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from pydantic import AwareDatetime
 from sqlalchemy.orm import Session
 
 from app.core.exceptions import BadRequestError, ForbiddenError, UnauthorizedError
 from app.core.security import decode_access_token
 from app.db.session import get_db
-from app.models.enums import UserRole
+from app.models.enums import BookingStatus, UserRole
 from app.models.user import User
 from app.repositories.user import UserRepository
-from app.schemas.common import Pagination
-from app.schemas.service import ServiceFilters, ServiceSortField, SortOrder
+from app.schemas.booking import BookingFilters, BookingSortField
+from app.schemas.common import Pagination, SortOrder
+from app.schemas.service import ServiceFilters, ServiceSortField
 
 bearer_scheme = HTTPBearer(auto_error=False)
 DbSession = Annotated[Session, Depends(get_db)]
@@ -79,8 +81,39 @@ def get_service_filters(
     )
 
 
+def get_booking_filters(
+    status: BookingStatus | None = None,
+    date_from: Annotated[
+        AwareDatetime | None,
+        Query(description="Inclusive. ISO 8601 with a timezone offset."),
+    ] = None,
+    date_to: Annotated[
+        AwareDatetime | None,
+        Query(description="Exclusive. ISO 8601 with a timezone offset."),
+    ] = None,
+    service_id: Annotated[int | None, Query(ge=1, le=2_147_483_647)] = None,
+    sort_by: BookingSortField = BookingSortField.SCHEDULED_AT,
+    order: SortOrder = SortOrder.DESC,
+) -> BookingFilters:
+    if date_from is not None and date_to is not None and date_from >= date_to:
+        raise BadRequestError(
+            "date_from must be earlier than date_to",
+            code="invalid_date_range",
+        )
+
+    return BookingFilters(
+        status=status,
+        date_from=date_from,
+        date_to=date_to,
+        service_id=service_id,
+        sort_by=sort_by,
+        order=order,
+    )
+
+
 PaginationParams = Annotated[Pagination, Depends(get_pagination)]
 ServiceFilterParams = Annotated[ServiceFilters, Depends(get_service_filters)]
+BookingFilterParams = Annotated[BookingFilters, Depends(get_booking_filters)]
 
 
 CurrentUser = Annotated[User, Depends(get_current_user)]

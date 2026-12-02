@@ -5,17 +5,14 @@ from enum import StrEnum
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from app.schemas.common import SortOrder
+
 
 class ServiceSortField(StrEnum):
     NAME = "name"
     PRICE = "price"
     DURATION = "duration_minutes"
     CREATED_AT = "created_at"
-
-
-class SortOrder(StrEnum):
-    ASC = "asc"
-    DESC = "desc"
 
 
 @dataclass(frozen=True)

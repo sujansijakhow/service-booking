@@ -1,11 +1,33 @@
 from datetime import datetime
 from decimal import Decimal
 
-from sqlalchemy import select
+from sqlalchemy import Select, func, select
 from sqlalchemy.orm import Session, joinedload
 
 from app.models.booking import Booking
 from app.models.enums import BookingStatus
+from app.schemas.booking import BookingFilters, BookingSortField
+from app.schemas.common import SortOrder
+
+SORT_COLUMNS = {
+    BookingSortField.SCHEDULED_AT: Booking.scheduled_at,
+    BookingSortField.CREATED_AT: Booking.created_at,
+    BookingSortField.TOTAL_PRICE: Booking.total_price,
+}
+
+
+def _apply_filters(statement: Select, filters: BookingFilters) -> Select:
+    if filters.user_id is not None:
+        statement = statement.where(Booking.user_id == filters.user_id)
+    if filters.service_id is not None:
+        statement = statement.where(Booking.service_id == filters.service_id)
+    if filters.status is not None:
+        statement = statement.where(Booking.status == filters.status)
+    if filters.date_from is not None:
+        statement = statement.where(Booking.scheduled_at >= filters.date_from)
+    if filters.date_to is not None:
+        statement = statement.where(Booking.scheduled_at < filters.date_to)
+    return statement
 
 
 class BookingRepository:
@@ -70,3 +92,27 @@ class BookingRepository:
         self.db.add(booking)
         self.db.flush()
         return booking
+
+    def list(
+        self,
+        filters: BookingFilters,
+        *,
+        offset: int,
+        limit: int,
+    ) -> tuple[list[Booking], int]:
+        total = self.db.scalar(_apply_filters(select(func.count(Booking.id)), filters)) or 0
+
+        sort_column = SORT_COLUMNS[filters.sort_by]
+        ordering = sort_column.asc() if filters.order == SortOrder.ASC else sort_column.desc()
+
+        statement = (
+            _apply_filters(select(Booking), filters)
+            .options(
+                joinedload(Booking.service, innerjoin=True),
+                joinedload(Booking.user, innerjoin=True),
+            )
+            .order_by(ordering, Booking.id)
+            .offset(offset)
+            .limit(limit)
+        )
+        return list(self.db.scalars(statement).all()), total
