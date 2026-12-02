@@ -96,3 +96,4 @@ def require_roles(*roles: UserRole):
 
 
 AdminUser = Annotated[User, Depends(require_roles(UserRole.ADMIN))]
+CustomerUser = Annotated[User, Depends(require_roles(UserRole.CUSTOMER))]

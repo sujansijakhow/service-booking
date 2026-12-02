@@ -2,7 +2,17 @@ from datetime import datetime
 from decimal import Decimal
 from typing import TYPE_CHECKING
 
-from sqlalchemy import CheckConstraint, DateTime, Enum, ForeignKey, Numeric, String, Text
+from sqlalchemy import (
+    CheckConstraint,
+    DateTime,
+    Enum,
+    ForeignKey,
+    Index,
+    Numeric,
+    String,
+    Text,
+    text,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, TimestampMixin
@@ -15,7 +25,17 @@ if TYPE_CHECKING:
 
 class Booking(TimestampMixin, Base):
     __tablename__ = "bookings"
-    __table_args__ = (CheckConstraint("total_price >= 0", name="total_price_non_negative"),)
+    __table_args__ = (
+        CheckConstraint("total_price >= 0", name="total_price_non_negative"),
+        Index(
+            "uq_bookings_active_slot",
+            "user_id",
+            "service_id",
+            "scheduled_at",
+            unique=True,
+            postgresql_where=text("status <> 'CANCELLED'"),
+        ),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(
