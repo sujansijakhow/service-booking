@@ -18,10 +18,10 @@ The application has separate customer and admin roles.
 
 | Role     | Email                  | Password             |
 | -------- | ---------------------- | -------------------- |
-| Admin    | `admin@example.com`    | Available on request |
-| Customer | `customer@example.com` | Available on request |
+| Admin    | `admin@example.com`    | Admin12345 |
+| Customer | `customer@example.com` | Customer12345|
 
-The demo accounts are seeded through environment variables. Contact me if you need the credentials.
+The demo accounts are seeded through environment variables.
 
 > **A note about loading time:** The backend runs on Render's free instance. It may take around a minute to respond to the first request after being inactive. This is expected behaviour on the free tier.
 
